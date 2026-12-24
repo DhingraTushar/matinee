@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BarChart3, BookOpen, Clapperboard, Cloud, CloudOff, Disc3, Home, Library, RefreshCw, Search, Settings } from 'lucide-react'
+import { BarChart3, BookOpen, Clapperboard, Cloud, CloudOff, Disc3, Home, Library, RefreshCw, Search, Settings, Users } from 'lucide-react'
 import { useStore } from './lib/store.jsx'
-import { useSync } from './lib/sync.jsx'
+import { useCloud } from './lib/cloud.jsx'
+import { useAuth } from './lib/auth.jsx'
+import { cloudEnabled } from './lib/supabase.js'
 import { navigate, useRoute } from './lib/router.js'
 import { SECTIONS } from './lib/sections.js'
 import HomeView from './components/HomeView.jsx'
@@ -11,6 +13,8 @@ import DiaryView from './components/DiaryView.jsx'
 import StatsView from './components/StatsView.jsx'
 import SettingsView from './components/SettingsView.jsx'
 import DetailSheet from './components/DetailSheet.jsx'
+import FriendsView from './components/FriendsView.jsx'
+import ProfileView from './components/ProfileView.jsx'
 
 const NAV = [
   { view: 'home', label: 'Home', Icon: Home },
@@ -18,7 +22,8 @@ const NAV = [
   { view: 'shelves', label: 'Shelves', Icon: Library },
   { view: 'diary', label: 'Diary', Icon: BookOpen },
   { view: 'stats', label: 'Stats', Icon: BarChart3 },
-]
+  { view: 'friends', label: 'Friends', Icon: Users },
+].filter((n) => n.view !== 'friends' || cloudEnabled)
 
 function useTheme(theme) {
   useEffect(() => {
@@ -96,7 +101,10 @@ export default function App() {
   }, [section, view])
 
   const go = (v) => navigate({ section, view: v })
-  const switchSection = (s) => navigate({ section: s, view: view === 'settings' ? 'home' : view, arg: view === 'shelves' ? route.arg : null })
+  const switchSection = (s) => {
+    if (view === 'profile') navigate({ view: 'profile', username: route.username, section: s, arg: route.arg }, { replace: true })
+    else navigate({ section: s, view: view === 'settings' ? 'home' : view, arg: view === 'shelves' ? route.arg : null })
+  }
 
   let content
   switch (view) {
@@ -104,7 +112,9 @@ export default function App() {
     case 'shelves': content = <ShelvesView key={`${section}-${route.arg}`} section={section} shelf={route.arg || 'done'} onOpen={openItem} />; break
     case 'diary': content = <DiaryView key={section} section={section} onOpen={openItem} />; break
     case 'stats': content = <StatsView key={section} section={section} onOpen={openItem} />; break
-    case 'settings': content = <SettingsView />; break
+    case 'friends': content = <FriendsView key={section} section={section} onOpenMine={openItem} />; break
+    case 'profile': content = <ProfileView key={route.username} username={route.username} section={section} tab={route.arg} itemParam={route.params.item} onOpenMine={openItem} />; break
+    case 'settings': content = <SettingsView section={section} />; break
     default: content = <HomeView key={section} section={section} onOpen={openItem} />
   }
 
@@ -174,15 +184,15 @@ function SectionSwitch({ section, onChange }) {
 // Small cloud in the corner: only shown when sync is on, so it's quiet
 // unless something's happening or wrong.
 function SyncBadge({ compact = false, onClick }) {
-  const { config, status } = useSync()
-  if (!config) return null
-  const { phase } = status
+  const { phase, error } = useCloud()
+  const { user, profile } = useAuth()
+  if (phase === 'off' || !user) return null
   const Icon = phase === 'error' ? CloudOff : phase === 'syncing' ? RefreshCw : Cloud
-  const label = phase === 'error' ? 'Sync problem' : phase === 'syncing' ? 'Syncing…' : 'Synced'
+  const label = phase === 'error' ? 'Not synced' : phase === 'syncing' ? 'Syncing…' : 'Synced'
   return (
-    <button type="button" className={`sync-badge ${phase} ${compact ? 'compact' : ''}`} onClick={onClick} title={status.error || label} aria-label={label}>
+    <button type="button" className={`sync-badge ${phase} ${compact ? 'compact' : ''}`} onClick={onClick} title={error || `${label} as @${profile?.username}`} aria-label={label}>
       <Icon size={compact ? 18 : 16} className={phase === 'syncing' ? 'spin' : ''} />
-      {!compact && <span>{label}</span>}
+      {!compact && <span>{profile ? `@${profile.username}` : label}</span>}
     </button>
   )
 }

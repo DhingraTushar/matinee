@@ -6,20 +6,32 @@ import { SECTIONS } from './sections.js'
 //   #/films/search?q=  search
 //   #/records/shelves/now
 //   #/settings
-export const VIEWS = ['home', 'search', 'shelves', 'diary', 'stats']
+//   #/films/friends
+//   #/u/alice/films/want?item=film:wd:Q160946   someone's public profile
+export const VIEWS = ['home', 'search', 'shelves', 'diary', 'stats', 'friends']
 
 export function parseHash(hash) {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent)
   const params = Object.fromEntries(new URLSearchParams(query))
+  if (parts[0] === 'u' && parts[1]) {
+    const section = SECTIONS[parts[2]] ? parts[2] : lastSection()
+    return { section, view: 'profile', username: parts[1].toLowerCase(), arg: parts[3] ?? null, params }
+  }
   if (parts[0] === 'settings') return { section: lastSection(), view: 'settings', arg: null, params }
   const section = SECTIONS[parts[0]] ? parts[0] : lastSection()
   const view = VIEWS.includes(parts[1]) ? parts[1] : 'home'
   return { section, view, arg: parts[2] ?? null, params }
 }
 
-export function buildHash({ section, view = 'home', arg, params }) {
+export function buildHash({ section, view = 'home', arg, params, username }) {
   if (view === 'settings') return '#/settings'
+  if (view === 'profile') {
+    let p = `#/u/${encodeURIComponent(username)}/${section}`
+    if (arg) p += `/${encodeURIComponent(arg)}`
+    const pq = params ? new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString() : ''
+    return pq ? `${p}?${pq}` : p
+  }
   let h = `#/${section}`
   if (view !== 'home') h += `/${view}`
   if (arg) h += `/${encodeURIComponent(arg)}`

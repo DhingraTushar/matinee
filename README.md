@@ -26,8 +26,10 @@ So: Matinee. Two sides, one diary, everything on your own device.
 - **Tonight's pick.** Can't decide? It pulls something at random off your
   watchlist. Shake it again if it picks *Satantango* on a Tuesday.
 - **Works offline and installs like an app** on phones, tablets and desktops.
-- **Sync between devices.** Phone, tablet and laptop share one library through a
-  private Gist on your own GitHub account. No extra account, no server.
+- **Friends.** Make an account and your library syncs to every device. Follow people,
+  see what they've watched and rated in a feed, and steal from their watchlists.
+- **Share links.** Your profile, your watchlist, or a single review. Anyone can open
+  them, no account needed.
 - **Backups.** Download everything as JSON, or export CSVs.
 
 ## Where the data comes from
@@ -41,7 +43,7 @@ So: Matinee. Two sides, one diary, everything on your own device.
   differs a bit by country.
 - Anything not found can be added by hand (shorts, bootlegs, your friend's band).
 
-Nothing you log leaves your browser unless you turn on sync, and then it only goes to your own GitHub account.
+Accounts are optional. Without one, nothing you log leaves your browser.
 
 ## Using it on your devices
 
@@ -53,35 +55,30 @@ It's a PWA, so it runs anywhere a modern browser does:
 | Android phone / tablet | Open in Chrome → ⋮ → **Install app** |
 | Windows / macOS / Ubuntu | Chrome or Edge → install icon in the address bar (or just keep it as a tab) |
 
-### Syncing your devices
+### Accounts, friends and sharing
 
-1. On one device, open **Settings → Sync across devices** and tap **Create a GitHub
-   token**. The link opens GitHub with only the `gist` permission ticked. Pick an expiry
-   and generate it.
-2. Paste the token into Matinee and hit **Connect**. Your library goes into a private
-   ("secret") gist called `matinee-library.json`.
-3. On the next device, paste the same token. The easy way: tap **Set up another
-   device** on the first one, scan the QR code with the phone's camera, copy the text,
-   paste.
+Signing up (email + password, then a username) does three things:
 
-After that it just syncs: a couple of seconds after you change something, when
-you switch back to the app, and once a minute while it's open. It works offline
-too, and catches up when you're back.
+1. **Your library syncs.** Phone, tablet and laptop stay in step: a second or two after
+   a change, when you come back to the app, and every minute while it's open. It works
+   offline and catches up later. If you log the same film on two devices, both
+   diary entries are kept. Otherwise the latest edit wins, and deletes stick.
+   Whatever was already on the device before you signed up comes with you.
+2. **You get a profile** at `#/u/yourname`: watchlist, watched, reviews, favourites,
+   for films and records. Public by default, so anyone with the link can see it. Or set it to
+   private (only you) in Settings.
+3. **You can follow people.** Find them by username in **Friends**. The feed shows
+   what they've been watching, rating and reviewing. Tap anything to read their
+   review, or add it to your own watchlist.
 
-How conflicts are handled:
+Every shelf and every entry has a **Share** button: the phone's share sheet on
+mobile, a copied link on desktop.
 
-- Diary entries from both devices are kept, so logging on your phone and your laptop on the
-  same night gives you two entries, not one.
-- For anything else (shelf, rating, review, tags), the most recent edit wins.
-- Deleting something on one device deletes it everywhere. Adding it again later works fine.
-- Theme and layout stay per device.
+Signing out removes the library from that device (it's safe in the account).
+**Settings → Delete my profile & cloud data** removes everything server-side.
 
-The gist's revision history doubles as an off-site backup. The token is only ever
-stored on your devices and only sent to `api.github.com`. Revoke it on GitHub any
-time and sync stops. Your local library stays put.
-
-No GitHub? You can still move a library by hand: **Settings → Download
-backup** on one device, **Import backup** on the other (*Merge* keeps both sides).
+No account? You can still move a library by hand: **Settings → Download backup**
+on one device, **Import backup** on the other (*Merge* keeps both sides).
 
 > iOS note: Safari can clear website data for sites you don't open for a few
 > weeks. Installing to the Home Screen avoids that, and an occasional backup
@@ -102,15 +99,38 @@ Pushing to `main` runs lint and tests, then deploys to GitHub Pages
 ```
 src/
   lib/        api (Wikipedia/Wikidata/iTunes), reducer + store, stats, router,
-              merge + gist + sync (cloud sync)
+              merge, auth, cloud sync, social (profiles, follows, feed)
+supabase/     schema.sql: tables + row level security
   components/ one file per view, plus the detail sheet, covers, stars
 ```
+
+## Running your own copy with accounts
+
+The backend is [Supabase](https://supabase.com) (Postgres + auth). The free tier is plenty.
+
+1. Create a project, open **SQL Editor**, paste in [`supabase/schema.sql`](supabase/schema.sql), and run it.
+   That creates the tables and the row level security rules: you can only write
+   your own rows, and private profiles stay private.
+2. **Authentication → URL Configuration:** set the Site URL to where the app lives
+   (e.g. `https://you.github.io/matinee/`), and add the same URL plus
+   `http://localhost:5173/` to the redirect URLs.
+3. Copy the project URL and the publishable/anon key (**Project Settings → API**). Then:
+   - locally: put them in `.env.local` as `VITE_SUPABASE_URL=…` and `VITE_SUPABASE_ANON_KEY=…`
+   - on GitHub Pages: add both as repository **variables** (not secrets, they're
+     public by design) under Settings → Secrets and variables → Actions → Variables,
+     then re-run the deploy.
+
+Supabase's built-in email sender only allows a handful of emails an hour, which is
+fine for friends and family. For anything bigger, either plug in your own SMTP
+(Authentication → Emails) or turn off "Confirm email" so sign-ups don't need one.
 
 ## Ideas I haven't got to
 
 - Letterboxd CSV import (export already works in roughly their shape)
 - "On this day" from past diary entries
 - Lists ("Best of the 70s", "Films to show my sister")
+- Likes and comments on friends' reviews
+- Letterboxd/Goodreads-style "friends who rated this" on every film
 
 ---
 

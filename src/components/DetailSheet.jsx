@@ -5,6 +5,7 @@ import Cover from './Cover.jsx'
 import Stars, { StarsDisplay } from './Stars.jsx'
 import { useStore } from '../lib/store.jsx'
 import { useToast } from './Toast.jsx'
+import ShareButton from './ShareButton.jsx'
 import { details } from '../lib/api.js'
 import { itemId } from '../lib/reducer.js'
 import { SECTIONS, shelfLabel } from '../lib/sections.js'
@@ -192,6 +193,15 @@ function Detail({ target, onClose }) {
           {item.link && <a href={item.link} target="_blank" rel="noreferrer">{item.source === 'it' ? 'Apple Music' : 'Wikipedia'} <ExternalLink size={13} /></a>}
           {item.imdb && <a href={item.imdb} target="_blank" rel="noreferrer">IMDb <ExternalLink size={13} /></a>}
         </div>
+        {saved && (
+          <ShareButton
+            section={item.section}
+            itemId={id}
+            title={`${item.title}${item.year ? ` (${item.year})` : ''}`}
+            text={saved.review ? `My review of ${item.title}` : `${item.title}, on my Matinee shelves`}
+            label={saved.review ? 'Share review' : 'Share'}
+          />
+        )}
         {saved && (
           <button type="button" className="btn btn-ghost danger" onClick={remove}>
             <Trash2 size={16} /> Remove

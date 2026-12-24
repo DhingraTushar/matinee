@@ -4,8 +4,8 @@ import { useStore } from '../lib/store.jsx'
 import { toCSV } from '../lib/stats.js'
 import { todayISO } from '../lib/format.js'
 import { useToast } from './Toast.jsx'
-import SyncCard from './SyncCard.jsx'
-import { useSync } from '../lib/sync.jsx'
+import AccountCard from './AccountCard.jsx'
+import { useAuth } from '../lib/auth.jsx'
 
 const COUNTRIES = [
   ['us', 'United States'], ['gb', 'United Kingdom'], ['in', 'India'], ['ca', 'Canada'], ['au', 'Australia'],
@@ -24,9 +24,10 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export default function SettingsView() {
+export default function SettingsView({ section }) {
   const { state, dispatch } = useStore()
-  const { config: syncOn } = useSync()
+  const { profile } = useAuth()
+  const syncOn = !!profile
   const toast = useToast()
   const fileInput = useRef(null)
   const [mode, setMode] = useState('merge')
@@ -53,7 +54,7 @@ export default function SettingsView() {
         <h1 className="display-sm">Settings</h1>
       </header>
 
-      <SyncCard />
+      <AccountCard section={section} />
 
       <section className="block card-block">
         <h2>Look</h2>
@@ -76,8 +77,8 @@ export default function SettingsView() {
         <h2>Your data</h2>
         <p className="muted small">
           {syncOn
-            ? 'Your library lives on this device and in your private sync gist. A backup file is still handy to keep somewhere safe.'
-            : 'Everything lives on this device, in this browser. Turn on sync above, or move it by hand: download a backup here and import it on the other device.'}
+            ? 'Your library lives on this device and in your account. A backup file is still handy to keep somewhere safe.'
+            : 'Without an account everything lives on this device, in this browser. To move it by hand, download a backup here and import it on the other device.'}
         </p>
         <div className="btn-stack">
           <button type="button" className="btn" onClick={() => download(`matinee-backup-${todayISO()}.json`, JSON.stringify(state, null, 2), 'application/json')} disabled={!total}>
@@ -102,7 +103,7 @@ export default function SettingsView() {
 
       <section className="block card-block danger-zone">
         <h2>Start over</h2>
-        <p className="muted small">Deletes all {total} items, diary entries and goals from {syncOn ? 'every synced device' : 'this device'}. Download a backup first if there’s any chance you’ll miss it.</p>
+        <p className="muted small">Deletes all {total} items, diary entries and goals from {syncOn ? 'this device and your account' : 'this device'}. Download a backup first if there’s any chance you’ll miss it.</p>
         <button
           type="button"
           className={`btn danger ${confirmWipe ? 'armed' : ''}`}

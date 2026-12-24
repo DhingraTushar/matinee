@@ -5,6 +5,7 @@ import { SECTIONS } from '../lib/sections.js'
 import { itemsIn } from '../lib/stats.js'
 import { navigate } from '../lib/router.js'
 import { Grid, ItemCard, ItemRow } from './ItemCard.jsx'
+import ShareButton from './ShareButton.jsx'
 
 const SORTS = {
   added: { label: 'Recently added', fn: (a, b) => (b.addedAt || 0) - (a.addedAt || 0) },
@@ -74,6 +75,15 @@ export default function ShelvesView({ section, shelf, onOpen }) {
         <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by">
           {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
         </select>
+        {['want', 'done', 'fav'].includes(active) && inShelf.length > 0 && (
+          <ShareButton
+            section={section}
+            tab={active}
+            className="btn btn-small"
+            title={`My ${tabs.find((t) => t.id === active).label.toLowerCase()}`}
+            text={`My ${tabs.find((t) => t.id === active).label.toLowerCase()} on Matinee`}
+          />
+        )}
         <div className="seg" role="group" aria-label="Layout">
           <button type="button" className={view === 'grid' ? 'active' : ''} aria-pressed={view === 'grid'} onClick={() => dispatch({ type: 'setting', key: 'view', value: 'grid' })} aria-label="Grid"><LayoutGrid size={16} /></button>
           <button type="button" className={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'} onClick={() => dispatch({ type: 'setting', key: 'view', value: 'list' })} aria-label="List"><List size={16} /></button>
