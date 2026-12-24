@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14110f" />
+    <meta name="description" content="A diary for the films you watch and the records you play. Shelves, ratings, reviews and a yearly goal." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Matinee" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <title>Matinee</title>
+    <script>
+      // set the theme before first paint so there's no flash of the wrong one
+      try {
+        var s = JSON.parse(localStorage.getItem('matinee:v1') || '{}').settings || {}
+        var t = s.theme && s.theme !== 'system' ? s.theme : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+        document.documentElement.dataset.theme = t
+        document.documentElement.dataset.section = localStorage.getItem('matinee:section') === 'records' ? 'records' : 'films'
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Matinee needs JavaScript, sorry.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#14110f"/>
+  <!-- half a film reel, half a record -->
+  <g transform="translate(256 256)">
+    <path d="M0 -168 A168 168 0 0 0 0 168 Z" fill="#e9a23b"/>
+    <path d="M0 -168 A168 168 0 0 1 0 168 Z" fill="#71c3a9"/>
+    <g fill="#14110f">
+      <circle cx="-96" cy="-46" r="30"/>
+      <circle cx="-96" cy="46" r="30"/>
+      <circle cx="-42" cy="-112" r="26"/>
+      <circle cx="-42" cy="112" r="26"/>
+    </g>
+    <g fill="none" stroke="#14110f" stroke-opacity=".35" stroke-width="6">
+      <path d="M0 -140 A140 140 0 0 1 0 140"/>
+      <path d="M0 -112 A112 112 0 0 1 0 112"/>
+      <path d="M0 -84 A84 84 0 0 1 0 84"/>
+    </g>
+    <circle r="40" fill="#14110f"/>
+    <circle r="12" fill="#f3ece2"/>
+  </g>
+</svg>
