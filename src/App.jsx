@@ -1,0 +1,167 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { BarChart3, BookOpen, Clapperboard, Disc3, Home, Library, Search, Settings } from 'lucide-react'
+import { useStore } from './lib/store.jsx'
+import { navigate, useRoute } from './lib/router.js'
+import { SECTIONS } from './lib/sections.js'
+import HomeView from './components/HomeView.jsx'
+import SearchView from './components/SearchView.jsx'
+import ShelvesView from './components/ShelvesView.jsx'
+import DiaryView from './components/DiaryView.jsx'
+import StatsView from './components/StatsView.jsx'
+import SettingsView from './components/SettingsView.jsx'
+import DetailSheet from './components/DetailSheet.jsx'
+
+const NAV = [
+  { view: 'home', label: 'Home', Icon: Home },
+  { view: 'search', label: 'Search', Icon: Search },
+  { view: 'shelves', label: 'Shelves', Icon: Library },
+  { view: 'diary', label: 'Diary', Icon: BookOpen },
+  { view: 'stats', label: 'Stats', Icon: BarChart3 },
+]
+
+function useTheme(theme) {
+  useEffect(() => {
+    const root = document.documentElement
+    const mq = window.matchMedia('(prefers-color-scheme: light)')
+    const apply = () => {
+      const resolved = theme === 'system' ? (mq.matches ? 'light' : 'dark') : theme
+      root.dataset.theme = resolved
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'light' ? '#f4efe6' : '#14110f')
+    }
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [theme])
+}
+
+export default function App() {
+  const { state } = useStore()
+  const route = useRoute()
+  const { section, view } = route
+  const [sheet, setSheet] = useState(null)
+  const sheetPushed = useRef(false)
+  const main = useRef(null)
+
+  useTheme(state.settings.theme)
+
+  useEffect(() => {
+    document.documentElement.dataset.section = section
+  }, [section])
+
+  // The detail sheet gets its own history entry, so the Android back
+  // button / back swipe closes it instead of leaving the page.
+  const openItem = useCallback((item) => {
+    setSheet(item)
+    if (!sheetPushed.current) {
+      history.pushState({ sheet: true }, '', window.location.hash || '#/')
+      sheetPushed.current = true
+    }
+  }, [])
+
+  const closeItem = useCallback(() => {
+    setSheet(null)
+    if (sheetPushed.current) {
+      sheetPushed.current = false
+      history.back()
+    }
+  }, [])
+
+  useEffect(() => {
+    const onPop = () => {
+      if (sheetPushed.current) {
+        sheetPushed.current = false
+        setSheet(null)
+      }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  // "/" jumps to search, like most sites with a search box
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || sheet) return
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return
+      e.preventDefault()
+      navigate({ section, view: 'search' })
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [section, sheet])
+
+  // new page -> back to the top
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [section, view])
+
+  const go = (v) => navigate({ section, view: v })
+  const switchSection = (s) => navigate({ section: s, view: view === 'settings' ? 'home' : view, arg: view === 'shelves' ? route.arg : null })
+
+  let content
+  switch (view) {
+    case 'search': content = <SearchView key={section} section={section} initialQuery={route.params.q || ''} onOpen={openItem} />; break
+    case 'shelves': content = <ShelvesView key={`${section}-${route.arg}`} section={section} shelf={route.arg || 'done'} onOpen={openItem} />; break
+    case 'diary': content = <DiaryView key={section} section={section} onOpen={openItem} />; break
+    case 'stats': content = <StatsView key={section} section={section} onOpen={openItem} />; break
+    case 'settings': content = <SettingsView />; break
+    default: content = <HomeView key={section} section={section} onOpen={openItem} />
+  }
+
+  return (
+    <div className="app">
+      <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Skip to content</a>
+      <aside className="sidebar">
+        <button type="button" className="brand" onClick={() => navigate({ section, view: 'home' })} aria-label="Matinee home">
+          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="30" height="30" />
+          <span>Matinee</span>
+        </button>
+        <SectionSwitch section={section} onChange={switchSection} />
+        <nav className="side-nav" aria-label="Main">
+          {NAV.map(({ view: v, label, Icon }) => (
+            <button key={v} type="button" className={view === v ? 'active' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
+              <Icon size={19} /> {label}
+            </button>
+          ))}
+        </nav>
+        <button type="button" className={`side-settings ${view === 'settings' ? 'active' : ''}`} onClick={() => navigate({ section, view: 'settings' })}>
+          <Settings size={18} /> Settings
+        </button>
+      </aside>
+
+      <header className="topbar">
+        <button type="button" className="brand brand-small" onClick={() => navigate({ section, view: 'home' })} aria-label="Matinee home">
+          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="26" height="26" />
+        </button>
+        <SectionSwitch section={section} onChange={switchSection} />
+        <button type="button" className={`icon-btn ${view === 'settings' ? 'active' : ''}`} onClick={() => navigate({ section, view: 'settings' })} aria-label="Settings">
+          <Settings size={20} />
+        </button>
+      </header>
+
+      <main id="main" ref={main} tabIndex={-1} className="main">{content}</main>
+
+      <nav className="tabbar" aria-label="Main">
+        {NAV.map(({ view: v, label, Icon }) => (
+          <button key={v} type="button" className={view === v ? 'active' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
+            <Icon size={22} strokeWidth={view === v ? 2.3 : 1.8} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <DetailSheet target={sheet} onClose={closeItem} />
+    </div>
+  )
+}
+
+function SectionSwitch({ section, onChange }) {
+  return (
+    <div className="section-switch" role="tablist" aria-label="Films or records">
+      {Object.values(SECTIONS).map((s) => (
+        <button key={s.key} type="button" role="tab" aria-selected={section === s.key} className={section === s.key ? 'active' : ''} onClick={() => onChange(s.key)}>
+          {s.key === 'films' ? <Clapperboard size={16} /> : <Disc3 size={16} />} {s.label}
+        </button>
+      ))}
+    </div>
+  )
+}
