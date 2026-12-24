@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BarChart3, BookOpen, Clapperboard, Disc3, Home, Library, Search, Settings } from 'lucide-react'
+import { BarChart3, BookOpen, Clapperboard, Cloud, CloudOff, Disc3, Home, Library, RefreshCw, Search, Settings } from 'lucide-react'
 import { useStore } from './lib/store.jsx'
+import { useSync } from './lib/sync.jsx'
 import { navigate, useRoute } from './lib/router.js'
 import { SECTIONS } from './lib/sections.js'
 import HomeView from './components/HomeView.jsx'
@@ -123,6 +124,7 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <SyncBadge onClick={() => navigate({ section, view: 'settings' })} />
         <button type="button" className={`side-settings ${view === 'settings' ? 'active' : ''}`} onClick={() => navigate({ section, view: 'settings' })}>
           <Settings size={18} /> Settings
         </button>
@@ -133,9 +135,12 @@ export default function App() {
           <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="26" height="26" />
         </button>
         <SectionSwitch section={section} onChange={switchSection} />
-        <button type="button" className={`icon-btn ${view === 'settings' ? 'active' : ''}`} onClick={() => navigate({ section, view: 'settings' })} aria-label="Settings">
-          <Settings size={20} />
-        </button>
+        <div className="topbar-right">
+          <SyncBadge compact onClick={() => navigate({ section, view: 'settings' })} />
+          <button type="button" className={`icon-btn ${view === 'settings' ? 'active' : ''}`} onClick={() => navigate({ section, view: 'settings' })} aria-label="Settings">
+            <Settings size={20} />
+          </button>
+        </div>
       </header>
 
       <main id="main" ref={main} tabIndex={-1} className="main">{content}</main>
@@ -163,5 +168,21 @@ function SectionSwitch({ section, onChange }) {
         </button>
       ))}
     </div>
+  )
+}
+
+// Small cloud in the corner: only shown when sync is on, so it's quiet
+// unless something's happening or wrong.
+function SyncBadge({ compact = false, onClick }) {
+  const { config, status } = useSync()
+  if (!config) return null
+  const { phase } = status
+  const Icon = phase === 'error' ? CloudOff : phase === 'syncing' ? RefreshCw : Cloud
+  const label = phase === 'error' ? 'Sync problem' : phase === 'syncing' ? 'Syncing…' : 'Synced'
+  return (
+    <button type="button" className={`sync-badge ${phase} ${compact ? 'compact' : ''}`} onClick={onClick} title={status.error || label} aria-label={label}>
+      <Icon size={compact ? 18 : 16} className={phase === 'syncing' ? 'spin' : ''} />
+      {!compact && <span>{label}</span>}
+    </button>
   )
 }

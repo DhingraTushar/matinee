@@ -632,3 +632,33 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- sync ---------- */
+
+.h2-icon { vertical-align: -2px; margin-right: 6px; color: var(--accent); }
+.steps { margin: 0 0 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.92rem; }
+.steps a { font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+.sync-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.sync-form input { flex: 1 1 220px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.sync-error { color: var(--danger); font-size: 0.88rem; margin: 4px 0 8px; }
+.sync-status { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.sync-status p { font-weight: 500; }
+.sync-dot { width: 10px; height: 10px; border-radius: 50%; background: #4fbf7a; margin-top: 7px; flex-shrink: 0; box-shadow: 0 0 0 4px rgba(79, 191, 122, 0.15); }
+.sync-status.syncing .sync-dot { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); animation: pulse 1s ease-in-out infinite alternate; }
+.sync-status.error .sync-dot { background: var(--danger); box-shadow: none; }
+@keyframes pulse { to { opacity: 0.35; } }
+.sync-off { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.setup-code { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-top: 16px; padding: 14px; background: var(--surface-2); border-radius: var(--radius-sm); }
+.setup-code svg { border-radius: 8px; flex-shrink: 0; }
+.setup-code-text { flex: 1 1 200px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; font-size: 0.92rem; }
+
+.sync-badge { display: inline-flex; align-items: center; gap: 8px; color: var(--faint); font-size: 0.84rem; padding: 6px 12px; border-radius: 10px; }
+.sync-badge:hover { color: var(--text); background: var(--surface); }
+.sync-badge.syncing { color: var(--accent); }
+.sync-badge.error { color: var(--danger); }
+.sync-badge.compact { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 50%; }
+.topbar-right { display: flex; align-items: center; gap: 2px; }
+.topbar .brand-small, .topbar-right { min-width: 40px; }
+.topbar-right { justify-content: flex-end; }
+.sidebar .sync-badge { margin-top: auto; align-self: flex-start; }
+.sidebar .sync-badge + .side-settings { margin-top: 0; }

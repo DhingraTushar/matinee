@@ -8,6 +8,7 @@ import '@fontsource/dm-sans/700.css'
 import './styles.css'
 import App from './App.jsx'
 import { StoreProvider } from './lib/store.jsx'
+import { SyncProvider } from './lib/sync.jsx'
 import { ToastProvider } from './components/Toast.jsx'
 
 registerSW({ immediate: true })
@@ -15,9 +16,11 @@ registerSW({ immediate: true })
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <StoreProvider>
-      <ToastProvider>
-        <App />
-      </ToastProvider>
+      <SyncProvider>
+        <ToastProvider>
+          <App />
+        </ToastProvider>
+      </SyncProvider>
     </StoreProvider>
   </StrictMode>,
 )

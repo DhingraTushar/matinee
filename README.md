@@ -26,8 +26,9 @@ So: Matinee. Two sides, one diary, everything on your own device.
 - **Tonight's pick.** Can't decide? It pulls something at random off your
   watchlist. Shake it again if it picks *Satantango* on a Tuesday.
 - **Works offline and installs like an app** on phones, tablets and desktops.
-- **Backups.** Download everything as JSON (and import it on another device),
-  or export CSVs.
+- **Sync between devices.** Phone, tablet and laptop share one library through a
+  private Gist on your own GitHub account. No extra account, no server.
+- **Backups.** Download everything as JSON, or export CSVs.
 
 ## Where the data comes from
 
@@ -40,7 +41,7 @@ So: Matinee. Two sides, one diary, everything on your own device.
   differs a bit by country.
 - Anything not found can be added by hand (shorts, bootlegs, your friend's band).
 
-Nothing you log leaves your browser. There's no server and no account.
+Nothing you log leaves your browser unless you turn on sync, and then it only goes to your own GitHub account.
 
 ## Using it on your devices
 
@@ -52,9 +53,35 @@ It's a PWA, so it runs anywhere a modern browser does:
 | Android phone / tablet | Open in Chrome → ⋮ → **Install app** |
 | Windows / macOS / Ubuntu | Chrome or Edge → install icon in the address bar (or just keep it as a tab) |
 
-Each device keeps its own library (it's all local). To move between them, use
-**Settings → Download backup** on one and **Import backup** on the other. *Merge*
-keeps both sides' diary entries.
+### Syncing your devices
+
+1. On one device, open **Settings → Sync across devices** and tap **Create a GitHub
+   token**. The link opens GitHub with only the `gist` permission ticked. Pick an expiry
+   and generate it.
+2. Paste the token into Matinee and hit **Connect**. Your library goes into a private
+   ("secret") gist called `matinee-library.json`.
+3. On the next device, paste the same token. The easy way: tap **Set up another
+   device** on the first one, scan the QR code with the phone's camera, copy the text,
+   paste.
+
+After that it just syncs: a couple of seconds after you change something, when
+you switch back to the app, and once a minute while it's open. It works offline
+too, and catches up when you're back.
+
+How conflicts are handled:
+
+- Diary entries from both devices are kept, so logging on your phone and your laptop on the
+  same night gives you two entries, not one.
+- For anything else (shelf, rating, review, tags), the most recent edit wins.
+- Deleting something on one device deletes it everywhere. Adding it again later works fine.
+- Theme and layout stay per device.
+
+The gist's revision history doubles as an off-site backup. The token is only ever
+stored on your devices and only sent to `api.github.com`. Revoke it on GitHub any
+time and sync stops. Your local library stays put.
+
+No GitHub? You can still move a library by hand: **Settings → Download
+backup** on one device, **Import backup** on the other (*Merge* keeps both sides).
 
 > iOS note: Safari can clear website data for sites you don't open for a few
 > weeks. Installing to the Home Screen avoids that, and an occasional backup
@@ -74,14 +101,14 @@ Pushing to `main` runs lint and tests, then deploys to GitHub Pages
 
 ```
 src/
-  lib/        api (Wikipedia/Wikidata/iTunes), reducer + store, stats, router
+  lib/        api (Wikipedia/Wikidata/iTunes), reducer + store, stats, router,
+              merge + gist + sync (cloud sync)
   components/ one file per view, plus the detail sheet, covers, stars
 ```
 
 ## Ideas I haven't got to
 
 - Letterboxd CSV import (export already works in roughly their shape)
-- Optional sync between devices without making anyone sign up for anything
 - "On this day" from past diary entries
 - Lists ("Best of the 70s", "Films to show my sister")
 
