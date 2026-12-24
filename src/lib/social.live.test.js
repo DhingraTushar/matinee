@@ -56,11 +56,15 @@ async function syncDevice(client, uid, dev) {
 const newDevice = () => ({ state: initialState, fps: {}, cursor: '1970-01-01T00:00:00Z', pushed: 0 })
 
 describe.skipIf(!LIVE)('live backend', () => {
-  const A = { client: newClient(), username: `e2e_a_${tag}` }
-  const B = { client: newClient(), username: `e2e_b_${tag}` }
-  const anon = newClient()
+  // clients are made in beforeAll so a skipped run never needs the env vars
+  const A = { username: `e2e_a_${tag}` }
+  const B = { username: `e2e_b_${tag}` }
+  let anon
 
   beforeAll(async () => {
+    A.client = newClient()
+    B.client = newClient()
+    anon = newClient()
     for (const u of [A, B]) {
       const { data, error } = await u.client.auth.signUp({ email: `matinee.e2e.${u.username}@example.com`, password: crypto.randomUUID() })
       if (error) throw error
@@ -71,7 +75,7 @@ describe.skipIf(!LIVE)('live backend', () => {
 
   afterAll(async () => {
     // profile delete cascades to library + follows
-    for (const u of [A, B]) if (u.id) await u.client.from('profiles').delete().eq('id', u.id)
+    for (const u of [A, B]) if (u.id && u.client) await u.client.from('profiles').delete().eq('id', u.id)
   }, 30_000)
 
   it('creates profiles and refuses a taken username', async () => {
