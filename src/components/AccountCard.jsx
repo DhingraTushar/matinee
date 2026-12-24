@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Cloud, CloudOff, ExternalLink, LogOut, RefreshCw, Share2, UserRound } from 'lucide-react'
+import { Cloud, CloudOff, ExternalLink, Loader2, LogOut, RefreshCw, Share2, Trash2, UserRound } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
 import { useCloud, forgetCloudMeta } from '../lib/cloud.jsx'
 import { useStore } from '../lib/store.jsx'
@@ -27,6 +27,7 @@ export default function AccountCard({ section }) {
   const toast = useToast()
   const [editing, setEditing] = useState(false)
   const [confirm, setConfirm] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   if (!auth.enabled) return null
 
@@ -106,26 +107,14 @@ export default function AccountCard({ section }) {
       </div>
 
       {editing && <ProfileForm profile={p} onDone={() => setEditing(false)} />}
+      {deleting && <DeleteAccount profile={p} onCancel={() => setDeleting(false)} />}
 
       <div className="sync-off">
         <button type="button" className={`btn btn-ghost btn-small ${confirm === 'out' ? 'danger' : ''}`} onClick={() => arm('out', signOut)}>
           <LogOut size={15} /> {confirm === 'out' ? 'Tap again: this device’s copy is removed' : 'Sign out'}
         </button>
-        <button
-          type="button"
-          className={`btn btn-ghost btn-small danger ${confirm === 'del' ? 'armed' : ''}`}
-          onClick={() => arm('del', async () => {
-            const uid = auth.user.id
-            try {
-              await auth.deleteAccountData()
-              forgetCloudMeta(uid)
-              toast('Profile and cloud library deleted. This device keeps its copy.')
-            } catch (err) {
-              toast(err.message)
-            }
-          })}
-        >
-          {confirm === 'del' ? 'Tap again to delete everything in the cloud' : 'Delete my profile & cloud data'}
+        <button type="button" className="btn btn-ghost btn-small danger" onClick={() => setDeleting(true)} disabled={deleting}>
+          <Trash2 size={15} /> Delete my account
         </button>
       </div>
     </section>
@@ -165,6 +154,56 @@ function ProfileForm({ profile, onDone }) {
       <label className="check"><input type="checkbox" checked={f.is_public} onChange={(e) => setF({ ...f, is_public: e.target.checked })} /> Public profile (anyone with the link)</label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="row-gap"><button type="submit" className="btn btn-primary" disabled={busy}>Save</button></div>
+    </form>
+  )
+}
+
+// Irreversible, so: say exactly what goes, and make them type their username.
+function DeleteAccount({ profile, onCancel }) {
+  const { deleteAccount, user } = useAuth()
+  const toast = useToast()
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const ok = typed.trim().toLowerCase().replace(/^@/, '') === profile.username
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!ok) return
+    setBusy(true)
+    setError('')
+    const uid = user.id
+    try {
+      await deleteAccount()
+      forgetCloudMeta(uid)
+      toast('Your account is deleted. Your library is still on this device.')
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="delete-account" onSubmit={submit}>
+      <h3>Delete your account?</h3>
+      <ul>
+        <li>Your login, profile and username (@{profile.username}) are deleted.</li>
+        <li>Your synced library, diary and reviews are removed from the server, and your profile link stops working.</li>
+        <li>Everyone you follow, and everyone following you, is unlinked.</li>
+        <li>The copy on <b>this device</b> stays, so you can keep using Matinee without an account. (Settings → Start over clears it.)</li>
+      </ul>
+      <p className="muted small">This can’t be undone. Want a copy first? Use “Download backup” below.</p>
+      <label className="field">
+        <span className="label">Type your username to confirm</span>
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={profile.username} autoCapitalize="off" autoCorrect="off" spellCheck="false" />
+      </label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="row-gap">
+        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>Cancel</button>
+        <button type="submit" className="btn danger armed" disabled={!ok || busy}>
+          {busy ? <Loader2 size={16} className="spin" /> : <Trash2 size={16} />} Delete my account forever
+        </button>
+      </div>
     </form>
   )
 }

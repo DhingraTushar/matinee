@@ -4,7 +4,8 @@
 //
 // It signs up two throwaway accounts, runs the same queries and sync steps
 // the app does, checks the privacy rules from three sides (owner, another
-// user, signed out), then deletes the accounts' data again.
+// user, signed out), then deletes both accounts with the
+// app's own "Delete my account" call, so nothing is left behind.
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createClient } from '@supabase/supabase-js'
@@ -74,8 +75,9 @@ describe.skipIf(!LIVE)('live backend', () => {
   }, 30_000)
 
   afterAll(async () => {
-    // profile delete cascades to library + follows
-    for (const u of [A, B]) if (u.id && u.client) await u.client.from('profiles').delete().eq('id', u.id)
+    // normally the last test already deleted both accounts; this is the
+    // safety net if something failed halfway
+    for (const u of [A, B]) if (u.id && u.client && !u.gone) await u.client.rpc('delete_my_account')
   }, 30_000)
 
   it('creates profiles and refuses a taken username', async () => {
@@ -193,4 +195,28 @@ describe.skipIf(!LIVE)('live backend', () => {
     await social.unfollow(B.id, A.id)
     expect(await social.isFollowing(B.id, A.id)).toBe(false)
   })
+
+  it('deletes an account completely, and only your own', async () => {
+    const denied = await anon.rpc('delete_my_account')
+    expect(denied.error).toBeTruthy() // signed-out callers can't use it at all
+
+    current.client = B.client
+    await social.follow(B.id, A.id)
+    const { error } = await A.client.rpc('delete_my_account')
+    expect(error).toBeNull()
+    A.gone = true
+    // gone for everyone: profile, library rows, follows
+    expect(await social.profileByUsername(A.username)).toBeNull()
+    expect(await social.libraryOf(A.id, 'films')).toEqual([])
+    expect(await social.following(B.id)).toEqual([])
+    // and B is untouched
+    expect((await social.profileByUsername(B.username))?.id).toBe(B.id)
+    // the deleted account's session can't write anything any more
+    const ghost = await A.client.rpc('push_items', { items: [{ id: 'film:wd:Q1', section: 'films', shelf: 'want', data: { title: 'x' }, updatedAt: 1 }] })
+    expect(ghost.error).toBeTruthy()
+
+    const r = await B.client.rpc('delete_my_account')
+    expect(r.error).toBeNull()
+    B.gone = true
+  }, 30_000)
 })

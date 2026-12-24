@@ -95,14 +95,17 @@ export function AuthProvider({ children }) {
     return data
   }, [session])
 
-  const deleteAccountData = useCallback(async () => {
-    // Removes profile, library and follows (cascades). The login itself can
-    // only be deleted server-side, so we sign out afterwards.
-    const userId = session?.user?.id
-    if (!userId) return
-    const { error } = await supabase.from('profiles').delete().eq('id', userId)
-    if (error) throw new Error(friendly(error))
-    await supabase.auth.signOut()
+  // Deletes the login and, by cascade, profile, library and follows.
+  const deleteAccount = useCallback(async () => {
+    if (!session?.user?.id) return
+    const { error } = await supabase.rpc('delete_my_account')
+    if (error) {
+      if (error.code === 'PGRST202') throw new Error('Account deletion isn’t set up on the server yet. Nothing was deleted.')
+      throw new Error(friendly(error))
+    }
+    // the session points at a user that no longer exists; just drop it locally
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    setSession(null)
     setProfile(null)
   }, [session])
 
@@ -112,9 +115,9 @@ export function AuthProvider({ children }) {
     user: session?.user ?? null,
     profile,
     recovering,
-    signIn, signUp, signOut, resetPassword, setNewPassword, saveProfile, deleteAccountData,
+    signIn, signUp, signOut, resetPassword, setNewPassword, saveProfile, deleteAccount,
     reloadProfile: () => loadProfile(session?.user?.id),
-  }), [ready, session, profile, recovering, signIn, signUp, signOut, resetPassword, setNewPassword, saveProfile, deleteAccountData, loadProfile])
+  }), [ready, session, profile, recovering, signIn, signUp, signOut, resetPassword, setNewPassword, saveProfile, deleteAccount, loadProfile])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

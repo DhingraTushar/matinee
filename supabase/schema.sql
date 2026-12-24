@@ -153,3 +153,23 @@ grant select on public.profiles, public.library, public.follows to anon, authent
 grant insert, update, delete on public.profiles, public.library, public.follows to authenticated;
 revoke execute on function public.push_items(jsonb) from public, anon;
 grant execute on function public.push_items(jsonb) to authenticated;
+
+-- ---------------------------------------------------------------- account deletion
+-- Lets a signed-in user delete their own login. Everything else goes with it:
+-- auth.users → profiles → library and follows all cascade. security definer
+-- because auth.users isn't writable by the API roles; it can only ever touch
+-- the caller's own row.
+
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'not signed in';
+  end if;
+  delete from auth.users where id = uid;
+end $$;
+
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

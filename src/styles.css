@@ -720,3 +720,7 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
 .feed-row:hover { background: var(--surface); }
 .feed-line { line-height: 1.35; }
 .feed-line b { font-weight: 700; }
+
+.delete-account { margin-top: 16px; padding: 16px; border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line)); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--danger) 7%, transparent); display: flex; flex-direction: column; gap: 12px; animation: fade-in 0.2s ease both; }
+.delete-account h3 { font-size: 1rem; color: var(--danger); }
+.delete-account ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
