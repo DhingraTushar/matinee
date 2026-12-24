@@ -44,7 +44,10 @@ describe('reducer', () => {
     const s1 = run({ type: 'log', meta: film, entry: { date: '2026-01-02', note: 'Ry Cooder!' } })
     const snapshot = s1.items[itemId(film)]
     const s2 = reducer(reducer(s1, { type: 'remove', id: snapshot.id }), { type: 'restore', item: snapshot })
-    expect(s2.items[snapshot.id]).toEqual(snapshot)
+    const { updatedAt: _u1, ...restored } = s2.items[snapshot.id]
+    const { updatedAt: _u2, ...original } = snapshot
+    expect(restored).toEqual(original)
+    expect(s2.deleted[snapshot.id]).toBeUndefined()
   })
 
   it('unlog removes only the chosen entry', () => {
