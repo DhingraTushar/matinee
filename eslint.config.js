@@ -25,4 +25,9 @@ export default [
       'no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_' }],
     },
   },
+  {
+    // tests run in Node, not the browser
+    files: ['**/*.test.{js,jsx}'],
+    languageOptions: { globals: { ...globals.node } },
+  },
 ]
