@@ -181,6 +181,10 @@ export function reducer(state, action) {
       // action.remote: the cloud copy (already normalized)
       return { ...state, ...mergeLibraries(state, normalize(action.remote)) }
 
+    case 'reset':
+      // signing out: forget this device's copy entirely (it lives in the account)
+      return { ...initialState, settings: state.settings }
+
     case 'wipe': {
       const now = Date.now()
       const deleted = { ...state.deleted }

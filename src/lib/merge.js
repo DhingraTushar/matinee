@@ -81,6 +81,10 @@ function stable(v) {
   return JSON.stringify(v) ?? 'null'
 }
 
+export function itemFingerprint(item) {
+  return stable(item)
+}
+
 export function fingerprint(state) {
   return stable(syncPayload(state))
 }

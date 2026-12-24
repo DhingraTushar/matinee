@@ -4,7 +4,7 @@ import { fingerprint, mergeLibraries, syncPayload } from './merge.js'
 
 const film = (n) => ({ section: 'films', source: 'wd', sourceId: `Q${n}`, title: `Film ${n}` })
 
-// A tiny stand-in for the gist plus the sync step SyncProvider runs:
+// A tiny stand-in for a cloud copy plus a pull → merge → push step:
 // pull, merge into local, push if the cloud is behind.
 function makeCloud() {
   let text = JSON.stringify(syncPayload(initialState))
