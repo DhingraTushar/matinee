@@ -141,3 +141,15 @@ create policy "follows: follow as yourself" on public.follows
 drop policy if exists "follows: unfollow as yourself" on public.follows;
 create policy "follows: unfollow as yourself" on public.follows
   for delete using (follower_id = auth.uid());
+
+-- ---------------------------------------------------------------- grants
+-- Newer Supabase projects no longer expose new tables to the API roles by
+-- default. Table grants say which kinds of statement a role may attempt;
+-- the row level security policies above still decide which rows.
+-- Signed-out visitors (anon) can only ever read, which is what shared links need.
+
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.library, public.follows to anon, authenticated;
+grant insert, update, delete on public.profiles, public.library, public.follows to authenticated;
+revoke execute on function public.push_items(jsonb) from public, anon;
+grant execute on function public.push_items(jsonb) to authenticated;
