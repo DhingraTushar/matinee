@@ -142,12 +142,8 @@ export default function ProfileView({ username, section, tab, itemParam, onOpenM
 
       {!profile.is_public && isMe && <p className="notice"><Lock size={14} /> Your profile is private. Only you can see this page. Change it in Settings.</p>}
 
+      {/* films/records is switched from the main switch in the sidebar / top bar */}
       <div className="profile-strip">
-        <div className="section-switch" role="tablist" aria-label="Films or records">
-          {Object.values(SECTIONS).map((s) => (
-            <button key={s.key} type="button" role="tab" aria-selected={section === s.key} className={section === s.key ? 'active' : ''} onClick={() => navigate({ view: 'profile', username: profile.username, section: s.key, arg: active }, { replace: true })}>{s.label}</button>
-          ))}
-        </div>
         <p className="muted small">
           {watchedThisYear} {watchedThisYear === 1 ? sec.noun : sec.nouns} in {year}{goal ? ` of ${goal}` : ''}
         </p>
