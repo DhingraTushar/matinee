@@ -6,6 +6,8 @@ import Stars, { StarsDisplay } from './Stars.jsx'
 import { useStore } from '../lib/store.jsx'
 import { useToast } from './Toast.jsx'
 import ShareButton from './ShareButton.jsx'
+import ReviewThread from './ReviewThread.jsx'
+import { useAuth } from '../lib/auth.jsx'
 import { details } from '../lib/api.js'
 import { itemId } from '../lib/reducer.js'
 import { SECTIONS, shelfLabel } from '../lib/sections.js'
@@ -25,6 +27,7 @@ export default function DetailSheet({ target, onClose }) {
 function Detail({ target, onClose }) {
   const { state, dispatch } = useStore()
   const toast = useToast()
+  const { user, profile } = useAuth()
   const id = target.id || itemId(target)
   const saved = state.items[id]
   const sec = SECTIONS[target.section]
@@ -164,6 +167,11 @@ function Detail({ target, onClose }) {
       )}
 
       {saved && <ReviewBox key={`r-${id}`} item={saved} sec={sec} onSave={(review) => dispatch({ type: 'save', meta: { id, section: item.section }, patch: { review } })} />}
+      {saved && user && profile && (
+        <div className="detail-block own-thread">
+          <ReviewThread ownerId={user.id} itemId={id} section={item.section} compactWhenEmpty />
+        </div>
+      )}
       {saved && <TagBox item={saved} onSave={(tags) => dispatch({ type: 'save', meta: { id, section: item.section }, patch: { tags } })} />}
 
       {(item.synopsis || loading) && (

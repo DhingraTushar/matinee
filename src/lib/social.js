@@ -128,3 +128,50 @@ export async function shareLink({ title, text, url }) {
     return 'failed'
   }
 }
+
+// ---------------------------------------------------------------- likes & comments
+// An "entry" is one person's row for one film/album: (ownerId, itemId).
+
+export async function entryReactions(ownerId, itemId, me) {
+  const [likes, comments] = await Promise.all([
+    supabase.from('review_likes').select('user_id', { count: 'exact' }).eq('owner_id', ownerId).eq('item_id', itemId),
+    supabase
+      .from('review_comments')
+      .select('id, body, created_at, author_id, author:profiles!review_comments_author_id_fkey(username, display_name)')
+      .eq('owner_id', ownerId)
+      .eq('item_id', itemId)
+      .order('created_at', { ascending: true })
+      .limit(200),
+  ])
+  if (likes.error) throw likes.error
+  if (comments.error) throw comments.error
+  return {
+    likes: likes.count ?? likes.data.length,
+    likedByMe: !!me && likes.data.some((l) => l.user_id === me),
+    comments: comments.data,
+  }
+}
+
+export async function setLike(ownerId, itemId, me, on) {
+  if (on) {
+    const { error } = await supabase.from('review_likes').insert({ owner_id: ownerId, item_id: itemId, user_id: me })
+    if (error && error.code !== '23505') throw error // liking twice is fine
+  } else {
+    check(await supabase.from('review_likes').delete().eq('owner_id', ownerId).eq('item_id', itemId).eq('user_id', me))
+  }
+}
+
+export async function addComment(ownerId, itemId, me, body) {
+  const text = body.trim()
+  if (!text) throw new Error('Write something first.')
+  if (text.length > 1000) throw new Error('Keep it under 1000 characters.')
+  return check(await supabase
+    .from('review_comments')
+    .insert({ owner_id: ownerId, item_id: itemId, author_id: me, body: text })
+    .select('id, body, created_at, author_id, author:profiles!review_comments_author_id_fkey(username, display_name)')
+    .single())
+}
+
+export async function deleteComment(id) {
+  check(await supabase.from('review_comments').delete().eq('id', id))
+}

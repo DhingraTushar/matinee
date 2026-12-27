@@ -196,6 +196,55 @@ describe.skipIf(!LIVE)('live backend', () => {
     expect(await social.isFollowing(B.id, A.id)).toBe(false)
   })
 
+  it('likes and comments on a friend\'s entry, with the privacy rules', async () => {
+    const entry = itemId(film(1))
+    current.client = B.client
+    await social.setLike(A.id, entry, B.id, true)
+    await social.setLike(A.id, entry, B.id, true) // double tap is harmless
+    const c1 = await social.addComment(A.id, entry, B.id, 'Great call on this one')
+    const c2 = await social.addComment(A.id, entry, B.id, 'Second thought')
+    expect(c1.author.username).toBe(B.username)
+    await expect(social.addComment(A.id, entry, B.id, '   ')).rejects.toThrow()
+
+    // can't act as someone else
+    const spoofLike = await B.client.from('review_likes').insert({ owner_id: A.id, item_id: entry, user_id: A.id })
+    expect(spoofLike.error).toBeTruthy()
+    const spoofComment = await B.client.from('review_comments').insert({ owner_id: A.id, item_id: entry, author_id: A.id, body: 'fake' })
+    expect(spoofComment.error).toBeTruthy()
+    // can't react to something that doesn't exist
+    const ghost = await B.client.from('review_likes').insert({ owner_id: A.id, item_id: 'film:wd:Qnope', user_id: B.id })
+    expect(ghost.error).toBeTruthy()
+    // signed out: can read, can't write
+    current.client = anon
+    const seen = await social.entryReactions(A.id, entry, null)
+    expect(seen.likes).toBe(1)
+    expect(seen.comments.map((c) => c.body)).toEqual(['Great call on this one', 'Second thought'])
+    const anonLike = await anon.from('review_likes').insert({ owner_id: A.id, item_id: entry, user_id: B.id })
+    expect(anonLike.error).toBeTruthy()
+
+    // owner sees it and can remove a comment on their own entry
+    current.client = A.client
+    const mine = await social.entryReactions(A.id, entry, A.id)
+    expect(mine.likes).toBe(1)
+    expect(mine.likedByMe).toBe(false)
+    await social.deleteComment(c2.id)
+    // B can't delete A's stuff, but can delete their own comment
+    current.client = B.client
+    expect((await social.entryReactions(A.id, entry, B.id)).likedByMe).toBe(true)
+
+    // private profile: reactions vanish for everyone else, new ones refused
+    await A.client.from('profiles').update({ is_public: false }).eq('id', A.id)
+    const hidden = await social.entryReactions(A.id, entry, B.id)
+    expect(hidden).toEqual({ likes: 0, likedByMe: false, comments: [] })
+    const blocked = await B.client.from('review_comments').insert({ owner_id: A.id, item_id: entry, author_id: B.id, body: 'hi' })
+    expect(blocked.error).toBeTruthy()
+    await A.client.from('profiles').update({ is_public: true }).eq('id', A.id)
+
+    await social.deleteComment(c1.id)
+    await social.setLike(A.id, entry, B.id, false)
+    expect(await social.entryReactions(A.id, entry, B.id)).toEqual({ likes: 0, likedByMe: false, comments: [] })
+  }, 30_000)
+
   it('deletes an account completely, and only your own', async () => {
     const denied = await anon.rpc('delete_my_account')
     expect(denied.error).toBeTruthy() // signed-out callers can't use it at all

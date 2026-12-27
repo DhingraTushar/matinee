@@ -724,3 +724,25 @@ input[type='checkbox'] { accent-color: var(--accent); width: 18px; height: 18px;
 .delete-account { margin-top: 16px; padding: 16px; border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line)); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--danger) 7%, transparent); display: flex; flex-direction: column; gap: 12px; animation: fade-in 0.2s ease both; }
 .delete-account h3 { font-size: 1rem; color: var(--danger); }
 .delete-account ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+
+/* ---------- likes & comments ---------- */
+
+.thread { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.thread-bar { display: flex; align-items: center; gap: 14px; }
+.thread-bar .muted { display: inline-flex; align-items: center; gap: 4px; }
+.like-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 0.88rem; font-weight: 500; transition: color 0.15s, border-color 0.15s, transform 0.1s; }
+.like-btn:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+.like-btn.on { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+.like-btn:active:not(:disabled) { transform: scale(0.94); }
+.like-btn:disabled { opacity: 1; cursor: default; }
+.comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.comments li { padding: 10px 12px; background: var(--surface); border-radius: var(--radius-sm); }
+.comment-head { display: flex; align-items: center; gap: 8px; }
+.comment-head .icon-btn { margin-left: auto; width: 28px; height: 28px; }
+.comment-author { font-weight: 700; font-size: 0.88rem; }
+button.comment-author:hover { color: var(--accent); }
+.comment-body { margin-top: 2px; font-size: 0.94rem; white-space: pre-line; overflow-wrap: anywhere; }
+.comment-form { display: flex; gap: 8px; align-items: flex-end; }
+.comment-form textarea { min-height: 42px; field-sizing: content; max-height: 160px; }
+.thread-error { margin-top: 10px; }
+.own-thread { padding-top: 6px; }

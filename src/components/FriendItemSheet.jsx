@@ -8,6 +8,7 @@ import { SECTIONS, shelfLabel } from '../lib/sections.js'
 import { formatDate, formatRuntime } from '../lib/format.js'
 import { itemLink, shareLink } from '../lib/social.js'
 import { useToast } from './Toast.jsx'
+import ReviewThread from './ReviewThread.jsx'
 
 // Someone else's entry: their rating, diary and review, read-only,
 // with a button to put it on your own shelf.
@@ -69,6 +70,7 @@ function Body({ entry, onOpenMine }) {
           {item.favorite && <span className="muted small">♥ a favourite</span>}
         </p>
         {item.review && <blockquote className="review-quote">{item.review}</blockquote>}
+        <ReviewThread ownerId={user.id} itemId={item.id} section={item.section} />
       </section>
 
       {item.logs.length > 0 && (
