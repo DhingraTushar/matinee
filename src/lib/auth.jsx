@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { appUrl, cloudEnabled, supabase } from './supabase.js'
+import { appUrl, authLink, cloudEnabled, supabase } from './supabase.js'
 
 const AuthContext = createContext({ enabled: false, user: null, profile: null, ready: true })
 
@@ -22,6 +22,7 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [ready, setReady] = useState(!cloudEnabled)
   const [recovering, setRecovering] = useState(false)
+  const [linkProblem, setLinkProblem] = useState(authLink.problem)
 
   const loadProfile = useCallback(async (userId) => {
     if (!userId) { setProfile(null); return null }
@@ -37,12 +38,13 @@ export function AuthProvider({ children }) {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!alive) return
       setSession(data.session)
+      if (authLink.recovery) {
+        authLink.recovery = false // once per page load
+        if (data.session) setRecovering(true)
+        else setLinkProblem('That link didn’t work. Send yourself a new one.')
+      }
       try { await loadProfile(data.session?.user?.id) } catch { /* offline: keep going */ }
       setReady(true)
-      // tidy the ?code=… left behind by an email link
-      if (window.location.search.includes('code=')) {
-        history.replaceState(history.state, '', `${window.location.pathname}${window.location.hash}`)
-      }
     })
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s)
@@ -115,9 +117,10 @@ export function AuthProvider({ children }) {
     user: session?.user ?? null,
     profile,
     recovering,
+    linkProblem,
     signIn, signUp, signOut, resetPassword, setNewPassword, saveProfile, deleteAccount,
     reloadProfile: () => loadProfile(session?.user?.id),
-  }), [ready, session, profile, recovering, signIn, signUp, signOut, resetPassword, setNewPassword, saveProfile, deleteAccount, loadProfile])
+  }), [ready, session, profile, recovering, linkProblem, signIn, signUp, signOut, resetPassword, setNewPassword, saveProfile, deleteAccount, loadProfile])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

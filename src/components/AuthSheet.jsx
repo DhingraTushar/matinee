@@ -12,6 +12,9 @@ export function AuthSheetProvider({ children }) {
   const auth = useAuth()
   const [mode, setMode] = useState(null) // signin | signup | reset | null
 
+  // arrived from a dead email link: explain, and offer to send a new one
+  useEffect(() => { if (auth.linkProblem) setMode('reset') }, [auth.linkProblem])
+
   const needsUsername = auth.enabled && auth.ready && auth.user && !auth.profile
   const open = mode || needsUsername || auth.recovering
 
@@ -38,11 +41,11 @@ export function useOpenAuth() {
 }
 
 function Credentials({ mode, setMode }) {
-  const { signIn, signUp, resetPassword } = useAuth()
+  const { signIn, signUp, resetPassword, linkProblem } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(mode === 'reset' ? linkProblem : '')
   const [sent, setSent] = useState('')
 
   const submit = async (e) => {
