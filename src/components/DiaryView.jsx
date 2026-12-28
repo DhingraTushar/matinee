@@ -59,7 +59,7 @@ export default function DiaryView({ section, onOpen }) {
                         <strong>{day.getDate()}</strong>
                         <span>{day.toLocaleDateString(undefined, { weekday: 'short' })}</span>
                       </span>
-                      <Cover item={e.item} size="xs" />
+                      <Cover item={e.item} size="sm" />
                       <span className="row-main">
                         <span className="row-title">{e.item.title} {e.item.year ? <span className="muted">{e.item.year}</span> : null}</span>
                         <span className="row-sub">

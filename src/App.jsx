@@ -25,19 +25,21 @@ const NAV = [
   { view: 'friends', label: 'Friends', Icon: Users },
 ].filter((n) => n.view !== 'friends' || cloudEnabled)
 
-function useTheme(theme) {
+function useTheme(theme, section) {
   useEffect(() => {
     const root = document.documentElement
     const mq = window.matchMedia('(prefers-color-scheme: light)')
     const apply = () => {
       const resolved = theme === 'system' ? (mq.matches ? 'light' : 'dark') : theme
       root.dataset.theme = resolved
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'light' ? '#f4efe6' : '#14110f')
+      root.dataset.section = section
+      // the phone's status bar follows whichever room we're in
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim())
     }
     apply()
     mq.addEventListener('change', apply)
     return () => mq.removeEventListener('change', apply)
-  }, [theme])
+  }, [theme, section])
 }
 
 export default function App() {
@@ -48,11 +50,7 @@ export default function App() {
   const sheetPushed = useRef(false)
   const main = useRef(null)
 
-  useTheme(state.settings.theme)
-
-  useEffect(() => {
-    document.documentElement.dataset.section = section
-  }, [section])
+  useTheme(state.settings.theme, section)
 
   // The detail sheet gets its own history entry, so the Android back
   // button / back swipe closes it instead of leaving the page.

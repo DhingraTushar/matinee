@@ -54,8 +54,10 @@ export default function StatsView({ section, onOpen }) {
             <div className="bars" role="img" aria-label={`Entries per month in ${year}`}>
               {s.months.map((n, i) => (
                 <div key={i} className={`bar-col ${i === busiest ? 'peak' : ''}`} title={`${MONTHS_LONG[i]}: ${n}`}>
-                  <span className="bar-n">{n || ''}</span>
-                  <span className="bar-fill" style={{ height: `${(n / maxMonth) * 100}%` }} />
+                  <span className={`bar-track ${n ? '' : 'none'}`} style={{ '--h': `${(n / maxMonth) * 100}%` }}>
+                    <span className="bar-n">{n || ''}</span>
+                    <span className="bar-fill" />
+                  </span>
                   <span className="bar-label">{MONTHS[i]}</span>
                 </div>
               ))}
@@ -68,8 +70,10 @@ export default function StatsView({ section, onOpen }) {
             <div className="bars bars-rating" role="img" aria-label="Rating distribution">
               {s.ratingBuckets.map((n, i) => (
                 <div key={i} className="bar-col" title={`${(i + 1) / 2} stars: ${n}`}>
-                  <span className="bar-n">{n || ''}</span>
-                  <span className="bar-fill" style={{ height: `${(n / maxRating) * 100}%` }} />
+                  <span className={`bar-track ${n ? '' : 'none'}`} style={{ '--h': `${(n / maxRating) * 100}%` }}>
+                    <span className="bar-n">{n || ''}</span>
+                    <span className="bar-fill" />
+                  </span>
                   <span className="bar-label">{i % 2 === 1 ? `${(i + 1) / 2}★` : ''}</span>
                 </div>
               ))}

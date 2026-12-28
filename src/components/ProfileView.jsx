@@ -19,7 +19,6 @@ export default function ProfileView({ username, section, tab, itemParam, onOpenM
   const openAuth = useOpenAuth()
   const toast = useToast()
   const sec = SECTIONS[section]
-  const active = TABS.includes(tab) ? tab : 'want'
 
   const [profile, setProfile] = useState(undefined) // undefined = loading, null = not found/private
   const [items, setItems] = useState(null)
@@ -74,6 +73,8 @@ export default function ProfileView({ username, section, tab, itemParam, onOpenM
       fav: all.filter((i) => i.favorite),
     }
   }, [items])
+  // a bare profile link opens on the first tab with something in it
+  const active = TABS.includes(tab) ? tab : TABS.find((t) => lists[t].length) || 'want'
 
   if (!enabled) return <div className="view"><div className="empty"><p>Profiles aren’t available in this copy of the app.</p></div></div>
   if (error) return <div className="view"><div className="empty"><p>Couldn’t load this profile.</p><p className="muted small">{error}</p></div></div>

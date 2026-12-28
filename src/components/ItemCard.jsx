@@ -4,11 +4,11 @@ import { StarsDisplay } from './Stars.jsx'
 
 export function ItemCard({ item, onOpen, sub, showRating = true }) {
   return (
-    <button type="button" className="card" onClick={() => onOpen(item)}>
+    <button type="button" className={`card ${item.section === 'records' ? 'card-record' : ''}`} onClick={() => onOpen(item)}>
       <Cover item={item} />
       <span className="card-title">{item.title}</span>
       <span className="card-sub">
-        {sub ?? [item.creator, item.year].filter(Boolean).join(' · ')}
+        {sub ?? [item.year, item.creator].filter(Boolean).join(' · ')}
       </span>
       {showRating && (item.rating > 0 || item.favorite) && (
         <span className="card-meta">

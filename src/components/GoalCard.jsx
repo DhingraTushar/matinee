@@ -49,10 +49,9 @@ export default function GoalCard({ section, year, done }) {
 
   return (
     <div className="goal">
-      <div className="goal-ring" style={{ '--pct': pace.pct }} aria-hidden="true"><span>{pace.pct}%</span></div>
       <div className="goal-body">
         <p className="goal-count"><strong>{done}</strong> of {goal} {sec.nouns} in {year}</p>
-        <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={done} aria-label="Goal progress"><span style={{ width: `${pace.pct}%` }} /></div>
+        <div className={`frames ${goal > 60 ? 'solid' : ''}`} style={{ '--n': goal }} role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={done} aria-label="Goal progress"><span style={{ width: done >= goal ? '100%' : `calc(${(done / goal) * 100}% - 2px)` }} /></div>
         <p className="muted small">{paceText}{left > 0 && done < goal ? ` · ${left} to go` : ''}</p>
       </div>
       <button type="button" className="icon-btn subtle" onClick={() => { setDraft(goal); setEditing(true) }} aria-label="Edit goal"><Pencil size={16} /></button>
