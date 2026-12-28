@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { BarChart3, RotateCcw } from 'lucide-react'
 import { useStore } from '../lib/store.jsx'
 import { SECTIONS } from '../lib/sections.js'
 import { diary } from '../lib/stats.js'
@@ -38,9 +38,9 @@ export default function DiaryView({ section, onOpen }) {
 
   return (
     <div className="view diary">
-      <header className="view-head">
+      <header className="view-head stats-head">
         <h1 className="display-sm">Diary</h1>
-        <p className="muted">{entries.length} {entries.length === 1 ? 'entry' : 'entries'}, most recent first.</p>
+        <button type="button" className="btn btn-small" onClick={() => navigate({ section, view: 'stats' })}><BarChart3 size={16} /> Stats</button>
       </header>
       {groups.map((g) => {
         const d = parseISODate(`${g.key}-01`)

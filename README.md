@@ -92,7 +92,7 @@ npm run dev        # http://localhost:5173
 npm run check      # lint + tests + production build
 ```
 
-Built with React 18 + Vite, no UI library. Icons are Lucide, type is Bodoni Moda and DM Sans.
+Built with React 18 + Vite, no UI library. Icons are Lucide, type is Archivo.
 Pushing to `main` runs lint and tests, then deploys to GitHub Pages
 (`.github/workflows/deploy.yml`).
 

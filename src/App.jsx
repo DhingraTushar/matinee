@@ -25,6 +25,20 @@ const NAV = [
   { view: 'friends', label: 'Friends', Icon: Users },
 ].filter((n) => n.view !== 'friends' || cloudEnabled)
 
+// five fit a thumb; stats is one tap away from home and the diary
+const DOCK = ['home', 'shelves', 'search', 'diary', cloudEnabled ? 'friends' : 'stats'].map((v) => NAV.find((n) => n.view === v))
+
+function useScrolled() {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const check = () => setOn(window.scrollY > 12)
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    return () => window.removeEventListener('scroll', check)
+  }, [])
+  return on
+}
+
 function useTheme(theme, section) {
   useEffect(() => {
     const root = document.documentElement
@@ -49,6 +63,7 @@ export default function App() {
   const [sheet, setSheet] = useState(null)
   const sheetPushed = useRef(false)
   const main = useRef(null)
+  const scrolled = useScrolled()
 
   useTheme(state.settings.theme, section)
 
@@ -119,44 +134,30 @@ export default function App() {
   return (
     <div className="app">
       <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Skip to content</a>
-      <aside className="sidebar">
-        <button type="button" className="brand" onClick={() => navigate({ section, view: 'home' })} aria-label="Matinee home">
+      <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
+        <button type="button" className="brand" onClick={() => go('home')} aria-label="Matinee home">
           <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="30" height="30" />
           <span>Matinee</span>
         </button>
-        <SectionSwitch section={section} onChange={switchSection} />
-        <nav className="side-nav" aria-label="Main">
-          {NAV.map(({ view: v, label, Icon }) => (
-            <button key={v} type="button" className={view === v ? 'active' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
-              <Icon size={19} /> {label}
-            </button>
+        <nav className="topnav" aria-label="Main">
+          {NAV.filter((n) => n.view !== 'search').map(({ view: v, label }) => (
+            <button key={v} type="button" className={view === v ? 'active' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>{label}</button>
           ))}
         </nav>
-        <SyncBadge onClick={() => navigate({ section, view: 'settings' })} />
-        <button type="button" className={`side-settings ${view === 'settings' ? 'active' : ''}`} onClick={() => navigate({ section, view: 'settings' })}>
-          <Settings size={18} /> Settings
-        </button>
-      </aside>
-
-      <header className="topbar">
-        <button type="button" className="brand brand-small" onClick={() => navigate({ section, view: 'home' })} aria-label="Matinee home">
-          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="26" height="26" />
-        </button>
         <SectionSwitch section={section} onChange={switchSection} />
         <div className="topbar-right">
-          <SyncBadge compact onClick={() => navigate({ section, view: 'settings' })} />
-          <button type="button" className={`icon-btn ${view === 'settings' ? 'active' : ''}`} onClick={() => navigate({ section, view: 'settings' })} aria-label="Settings">
-            <Settings size={20} />
-          </button>
+          <button type="button" className={`icon-btn top-search ${view === 'search' ? 'active' : ''}`} onClick={() => go('search')} aria-label="Search" title="Search ( / )"><Search size={21} /></button>
+          <SyncBadge onClick={() => go('settings')} />
+          <button type="button" className={`icon-btn ${view === 'settings' ? 'active' : ''}`} onClick={() => go('settings')} aria-label="Settings"><Settings size={21} /></button>
         </div>
       </header>
 
       <main id="main" ref={main} tabIndex={-1} className="main">{content}</main>
 
-      <nav className="tabbar" aria-label="Main">
-        {NAV.map(({ view: v, label, Icon }) => (
+      <nav className="dock" aria-label="Main">
+        {DOCK.map(({ view: v, label, Icon }) => (
           <button key={v} type="button" className={view === v ? 'active' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
-            <Icon size={22} strokeWidth={view === v ? 2.3 : 1.8} />
+            <Icon size={22} strokeWidth={view === v ? 2.4 : 1.9} />
             <span>{label}</span>
           </button>
         ))}
@@ -181,16 +182,15 @@ function SectionSwitch({ section, onChange }) {
 
 // Small cloud in the corner: only shown when sync is on, so it's quiet
 // unless something's happening or wrong.
-function SyncBadge({ compact = false, onClick }) {
+function SyncBadge({ onClick }) {
   const { phase, error } = useCloud()
   const { user, profile } = useAuth()
   if (phase === 'off' || !user) return null
   const Icon = phase === 'error' ? CloudOff : phase === 'syncing' ? RefreshCw : Cloud
   const label = phase === 'error' ? 'Not synced' : phase === 'syncing' ? 'Syncing…' : 'Synced'
   return (
-    <button type="button" className={`sync-badge ${phase} ${compact ? 'compact' : ''}`} onClick={onClick} title={error || `${label} as @${profile?.username}`} aria-label={label}>
-      <Icon size={compact ? 18 : 16} className={phase === 'syncing' ? 'spin' : ''} />
-      {!compact && <span>{profile ? `@${profile.username}` : label}</span>}
+    <button type="button" className={`icon-btn sync-badge ${phase}`} onClick={onClick} title={error || `${label} as @${profile?.username}`} aria-label={label}>
+      <Icon size={19} className={phase === 'syncing' ? 'spin' : ''} />
     </button>
   )
 }

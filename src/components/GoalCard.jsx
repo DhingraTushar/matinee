@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Pencil, Target } from 'lucide-react'
+import { ArrowRight, Pencil, Target } from 'lucide-react'
 import { useStore } from '../lib/store.jsx'
 import { SECTIONS } from '../lib/sections.js'
 import { goalPace } from '../lib/stats.js'
+import { navigate } from '../lib/router.js'
 
-export default function GoalCard({ section, year, done }) {
+export default function GoalCard({ section, year, done, linkStats = false }) {
   const { state, dispatch } = useStore()
   const sec = SECTIONS[section]
   const goal = state.goals[section]?.[year] || 0
@@ -43,7 +44,7 @@ export default function GoalCard({ section, year, done }) {
   if (done >= goal) paceText = 'Goal reached. Anything else is a bonus.'
   else if (isThisYear && pace) {
     if (pace.diff > 0) paceText = `${pace.diff} ahead of schedule`
-    else if (pace.diff < 0) paceText = `${-pace.diff} behind — a rainy weekend fixes that`
+    else if (pace.diff < 0) paceText = `${-pace.diff} behind, nothing a rainy weekend can’t fix`
     else paceText = 'Right on schedule'
   }
 
@@ -53,6 +54,7 @@ export default function GoalCard({ section, year, done }) {
         <p className="goal-count"><strong>{done}</strong> of {goal} {sec.nouns} in {year}</p>
         <div className={`frames ${goal > 60 ? 'solid' : ''}`} style={{ '--n': goal }} role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={done} aria-label="Goal progress"><span style={{ width: done >= goal ? '100%' : `calc(${(done / goal) * 100}% - 2px)` }} /></div>
         <p className="muted small">{paceText}{left > 0 && done < goal ? ` · ${left} to go` : ''}</p>
+        {linkStats && <button type="button" className="link-btn" onClick={() => navigate({ section, view: 'stats' })}>Your year in numbers <ArrowRight size={15} /></button>}
       </div>
       <button type="button" className="icon-btn subtle" onClick={() => { setDraft(goal); setEditing(true) }} aria-label="Edit goal"><Pencil size={16} /></button>
     </div>

@@ -28,6 +28,7 @@ describe('album helpers', () => {
   it('drops remaster/deluxe noise from titles', () => {
     expect(cleanAlbumTitle('Abbey Road (Remastered)')).toBe('Abbey Road')
     expect(cleanAlbumTitle('Rumours (Super Deluxe Edition)')).toBe('Rumours')
+    expect(cleanAlbumTitle('Dil Se (Original Motion Picture Soundtrack)')).toBe('Dil Se')
     expect(cleanAlbumTitle('Motion Sickness - Single')).toBe('Motion Sickness')
     expect(cleanAlbumTitle('(What\'s the Story) Morning Glory?')).toBe('(What\'s the Story) Morning Glory?')
   })

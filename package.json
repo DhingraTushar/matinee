@@ -14,8 +14,7 @@
     "icons": "pwa-assets-generator --preset minimal-2023 public/logo.svg"
   },
   "dependencies": {
-    "@fontsource-variable/bodoni-moda": "^6.0.0",
-    "@fontsource/dm-sans": "^5.0.0",
+    "@fontsource-variable/archivo": "^6.0.1",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^0.460.0",
     "react": "^18.3.1",

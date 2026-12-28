@@ -56,22 +56,38 @@ export async function searchFilms(query, { signal } = {}) {
   return pages
     .filter((p) => p.pageprops?.wikibase_item)
     .sort((a, b) => a.index - b.index)
-    .map((p) => {
-      const { year, creator } = parseFilmDescription(p.description)
-      return {
-        section: 'films',
-        source: 'wd',
-        sourceId: p.pageprops.wikibase_item,
-        pageId: p.pageid,
-        title: cleanFilmTitle(p.title),
-        wikiTitle: p.title,
-        year,
-        creator,
-        blurb: p.description || '',
-        cover: stripUtm(p.thumbnail?.source),
-        link: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`,
-      }
-    })
+    .map(filmFromPage)
+}
+
+// Several known pages in one request (max 50), keyed by the title asked for.
+export async function filmsByPage(titles, { signal } = {}) {
+  const url = `${WIKI}?${qs({
+    action: 'query', format: 'json', formatversion: '2', origin: '*', redirects: '1',
+    titles: titles.join('|'), prop: 'pageimages|pageprops|description', piprop: 'thumbnail',
+    pithumbsize: '500', pilimit: '50', pilicense: 'any', ppprop: 'wikibase_item',
+  })}`
+  const data = await getJSON(url, { signal })
+  const moved = Object.fromEntries((data?.query?.redirects ?? []).map((r) => [r.from, r.to]))
+  const pages = Object.fromEntries((data?.query?.pages ?? []).filter((p) => p.pageprops?.wikibase_item).map((p) => [p.title, filmFromPage(p)]))
+  return Object.fromEntries(titles.map((t) => [t, pages[moved[t] || t]]).filter(([, f]) => f))
+}
+
+function filmFromPage(p) {
+  const { year, creator } = parseFilmDescription(p.description)
+  return {
+    section: 'films',
+    source: 'wd',
+    sourceId: p.pageprops.wikibase_item,
+    pageId: p.pageid,
+    title: cleanFilmTitle(p.title),
+    wikiTitle: p.title,
+    // some descriptions leave the year out but the page title has it
+    year: year ?? (Number(p.title.match(/\((\d{4})\b[^)]*film\)$/)?.[1]) || null),
+    creator,
+    blurb: p.description || '',
+    cover: stripUtm(p.thumbnail?.source),
+    link: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`,
+  }
 }
 
 const tidyGenre = (g) => g.replace(/\s+film$/i, '').replace(/^film\s+/i, '').trim()
@@ -130,7 +146,7 @@ export function bigArtwork(url, size = 600) {
 
 export function cleanAlbumTitle(title = '') {
   return title
-    .replace(/\s*[([][^)\]]*\b(?:remaster(?:ed)?|deluxe|expanded|anniversary|bonus)\b[^)\]]*[)\]]/gi, '')
+    .replace(/\s*[([][^)\]]*\b(?:remaster(?:ed)?|original motion picture soundtrack|deluxe|expanded|anniversary|bonus)\b[^)\]]*[)\]]/gi, '')
     .replace(/\s+-\s+(?:Single|EP)$/i, '')
     .trim()
 }
@@ -167,6 +183,11 @@ export async function searchAlbums(query, { signal, country = 'us' } = {}) {
       seen.add(key)
       return true
     })
+}
+
+export async function albumsById(ids, { signal } = {}) {
+  const data = await getJSON(`${ITUNES}/lookup?${qs({ id: ids.join(','), country: 'us' })}`, { signal })
+  return Object.fromEntries((data.results ?? []).filter((r) => r.collectionId && r.collectionName).map((r) => [String(r.collectionId), albumFromItunes(r)]))
 }
 
 export async function albumDetails(album, { signal, country = 'us' } = {}) {
